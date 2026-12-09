@@ -5,6 +5,7 @@ import lombok.Data;
 @Data
 public class Route {
     private String id;
+    private String name;
     private Integer priority;
     private String sourcePath;
     private String sourceHost;

@@ -6,6 +6,7 @@ import lombok.Data;
 class RecordingDto {
     private String requestId;
     private String routeId;
+    private String routeName;
     private Long timestamp;
     private String url;
     private String method;

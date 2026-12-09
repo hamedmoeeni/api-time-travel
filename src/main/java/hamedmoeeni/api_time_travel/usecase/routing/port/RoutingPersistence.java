@@ -13,5 +13,4 @@ public interface RoutingPersistence {
     Flux<Route> getRoutes();
 
     Mono<Boolean> deleteRoutes(Collection<String> routeIds);
-
 }

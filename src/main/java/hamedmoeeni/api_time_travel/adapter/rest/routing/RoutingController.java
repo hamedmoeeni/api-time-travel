@@ -37,14 +37,22 @@ class RoutingController {
                 .collect(Collectors.toList());
     }
 
+    @GetMapping("/{routeId}")
+    public Mono<RouteDto> getRoute(@PathVariable String routeId) {
+        return routingManager.getRoutes()
+                .filter(route -> route.getId().equals(routeId))
+                .map(routeDtoMapper::toDto)
+                .single();
+    }
+
     @DeleteMapping
-    public Mono<ResponseEntity<Object>> deleteRoutes(@RequestBody LinkedList<String>routeIds) {
+    public Mono<ResponseEntity<Object>> deleteRoutes(@RequestBody LinkedList<String> routeIds) {
         return routingManager.deleteRoutes(routeIds)
                 .onErrorReturn(false)
-                .map(r->{
-                    if(r){
+                .map(r -> {
+                    if (r) {
                         return ResponseEntity.ok().build();
-                    }else {
+                    } else {
                         return ResponseEntity.status(HttpStatus.CONFLICT).build();
                     }
                 });
