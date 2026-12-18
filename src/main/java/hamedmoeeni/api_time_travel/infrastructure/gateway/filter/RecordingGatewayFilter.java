@@ -29,6 +29,7 @@ import reactor.core.publisher.Mono;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.ZonedDateTime;
+import java.util.Map;
 
 @Component
 class RecordingGatewayFilter implements GlobalFilter, Ordered, RecordingDataCollectorInfrastructure {
@@ -83,6 +84,10 @@ class RecordingGatewayFilter implements GlobalFilter, Ordered, RecordingDataColl
             @SuppressWarnings("NullableProblems")
             @Override
             public Flux<DataBuffer> getBody() {
+                /* When request body is empty, xchange.getRequest().getBody().buffer() won't be called,
+                 * so we are forced to call store request details twice
+                 */
+                storeRequestDetails(exchange);
                 if (storeBodies) {
                     return exchange.getRequest().getBody().buffer().map(dataBuffers -> {
                         DataBufferFactory dataBufferFactory = new DefaultDataBufferFactory();
@@ -96,7 +101,6 @@ class RecordingGatewayFilter implements GlobalFilter, Ordered, RecordingDataColl
                         return new DefaultDataBufferFactory().wrap(content);
                     });
                 } else {
-                    storeRequestDetails(exchange);
                     return super.getBody();
                 }
             }
@@ -139,22 +143,27 @@ class RecordingGatewayFilter implements GlobalFilter, Ordered, RecordingDataColl
     }
 
     private void storeRequestDetails(ServerWebExchange exchange, String bodyStr) {
+        //When recording object already exists, it means this method is called twice, so just save body
+        if (exchange.getAttribute(ATTRIBUTE_REQUEST_RECORDING) != null && exchange.getAttribute(ATTRIBUTE_REQUEST_RECORDING) instanceof Recording) {
+            //noinspection DataFlowIssue
+            ((Recording) exchange.getAttribute(ATTRIBUTE_REQUEST_RECORDING)).setRequestBody(bodyStr);
+        }
         //Store timestamp on exchange, it will be used to calculate duration when response is ready
         ZonedDateTime now = ZonedDateTime.now();
         //Ids
         String requestId = exchange.getAttribute(ServerWebExchange.LOG_ID_ATTRIBUTE);
         String routeId = exchange.getAttribute(ServerWebExchangeUtils.GATEWAY_PREDICATE_MATCHED_PATH_ROUTE_ID_ATTR);
-        if(routeId==null){
+        if (routeId == null) {
             Object route = exchange.getAttribute(ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR);
-            if(route instanceof Route){
-                routeId=((Route) route).getId();
+            if (route instanceof Route) {
+                routeId = ((Route) route).getId();
             }
         }
         //Request details
         ServerHttpRequest request = exchange.getRequest();
         String url = request.getURI().toString();
         String method = request.getMethod().toString();
-        String headers = request.getHeaders().toString();
+        Map<String, String> headers = request.getHeaders().toSingleValueMap();
         //
         Recording recording = new Recording()
                 .setType(Recording.Type.REQUEST)
@@ -177,7 +186,7 @@ class RecordingGatewayFilter implements GlobalFilter, Ordered, RecordingDataColl
     private void storeResponseDetails(ServerWebExchange exchange, ServerHttpResponse response, String bodyStr) {
         //Response details
         int status = response.getStatusCode() == null ? 0 : response.getStatusCode().value();
-        String headers = response.getHeaders().toString();
+        Map<String, String> headers = response.getHeaders().toSingleValueMap();
         //Duration
         Object requestRecordingObject = exchange.getAttribute(ATTRIBUTE_REQUEST_RECORDING);
         if (requestRecordingObject instanceof Recording requestRecording) {

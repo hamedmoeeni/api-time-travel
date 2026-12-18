@@ -2,6 +2,8 @@ package hamedmoeeni.api_time_travel.infrastructure.persistence.recording;
 
 import lombok.Data;
 
+import java.util.Map;
+
 @Data
 class RecordingEntityRequestDetails {
     private String requestId;
@@ -9,6 +11,6 @@ class RecordingEntityRequestDetails {
     private Long timestamp;
     private String url;
     private String method;
-    private String requestHeaders;
+    private Map<String,String> requestHeaders;
     private String requestBody;
 }

@@ -3,6 +3,7 @@ package hamedmoeeni.api_time_travel.domain.recording;
 import lombok.Data;
 
 import java.time.ZonedDateTime;
+import java.util.Map;
 
 @Data
 public class Recording implements Cloneable{
@@ -12,11 +13,11 @@ public class Recording implements Cloneable{
     private ZonedDateTime timestamp;
     private String url;
     private String method;
-    private String requestHeaders;
+    private Map<String,String> requestHeaders;
     private String requestBody;
     private Long duration;
     private Integer responseStatus;
-    private String responseHeaders;
+    private Map<String,String> responseHeaders;
     private String responseBody;
 
     public enum Type{
